@@ -96,6 +96,10 @@ function chipPlazo(e) {
 // La tercera línea de la tarjeta: qué pasó último y de quién depende ahora,
 // en una frase — no una fila de campos. Las vueltas se dicen acá, no en una
 // insignia aparte.
+// En la hoja el área de Atención al cliente sigue llamándose «Cobranza».
+// En pantalla se muestra con su nombre actual.
+const areaEnPantalla = (a) => (claveArea(a) === 'cobranza' ? 'Atención al cliente' : a);
+
 function resumenCorto(e) {
   const vuelta = e.vueltas > 0 ? ` · ${e.vueltas}ª vuelta` : '';
   if (anulado(e)) return `Anulado el ${fecha(e.fechaCierre)}`;
@@ -106,7 +110,7 @@ function resumenCorto(e) {
   // resumen quedaba en «le toca a » y se cortaba en seco. En pantalla se dice en
   // los términos de quien lo lee, no en los de la hoja.
   const responsable = e.responsable
-    ? `le toca a ${e.responsable}`
+    ? `le toca a ${areaEnPantalla(e.responsable)}`
     : 'sin área asignada · detenido';
   switch (e.estado) {
     case 'SOLICITADO':     return `Solicitado el ${fecha(e.fechaSolicitud)} · ${responsable}${vuelta}`;
@@ -115,7 +119,8 @@ function resumenCorto(e) {
     case 'EN TRÁMITE':     return `En trámite desde el ${fecha(e.fechaValidacion)} · ${responsable}${vuelta}`;
     case 'EN NOTARÍA':     return `Ingresó el ${fecha(e.notaria)} · ${responsable}${vuelta}`;
     case 'EN SUNARP':      return `Presentado el ${fecha(e.fechaPresentacion)} · ${responsable}${vuelta}`;
-    case 'OBS. LEGAL':     return `Observado por Legal · ${responsable}${vuelta}`;
+    // La observación de las 24 h la pone GoTrack, no una persona de Legal.
+    case 'OBS. LEGAL':     return `${e.alertaCredito && e.alertaCredito.observado ? 'Observado automáticamente por GoTrack' : 'Observado por Legal'} · ${responsable}${vuelta}`;
     default:               return `${responsable}${vuelta}`;
   }
 }
@@ -137,7 +142,7 @@ function hitos(e) {
   if (e.fechaInscripcion)  l.push(['Inscrito en SUNARP', e.fechaInscripcion, 'ok']);
   if (e.fechaCierre && !anulado(e)) l.push(['Correo de cierre enviado con la boleta', e.fechaCierre, 'ok']);
   if (anulado(e))          l.push(['Expediente anulado', e.fechaCierre, 'alerta']);
-  if (activo(e))           l.push([`Pendiente · responsable ${e.responsable}`, null, 'ahora']);
+  if (activo(e))           l.push([`Pendiente · responsable ${areaEnPantalla(e.responsable)}`, null, 'ahora']);
   return l;
 }
 
@@ -972,7 +977,9 @@ function Ficha({ e, indice, sesion, onListo, onDudoso, fotos }) {
                       {/* Decía «LEGAL  Legal», y después «COBRANZAS Cobranza»:
                           la comparación exacta no veía el plural. El área solo
                           agrega información cuando no es la misma palabra. */}
-                      {!esElMismoNombre(c.area, c.usuario) && <span>{c.area}</span>}
+                      {c.usuario === 'GOTRACK'
+                        ? <span>automático</span>
+                        : !esElMismoNombre(c.area, c.usuario) && <span>{c.area}</span>}
                       <span>{fechaHora(c.fecha)}</span>
                     </div>
                     {c.motivo && <div style={{ fontWeight: 600, marginBottom: 2 }}>{c.motivo}</div>}
